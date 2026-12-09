@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SYNTHETIC. A teaching subset inspired by CCSDS 902.1-B-1 Simple Schedule.
+  Element names follow the Recommended Standard's information model.
+  This file uses a private namespace and is NOT valid against
+  902x01b1TC1-SmplSchd.xsd. noradId, cosparId, operator, orbitRegime, and
+  stationName are GSDA extensions so the schedule can name a spacecraft and
+  a site. RF parameters are intentionally absent: a planning schedule does
+  not become a measured downlink by being parsed.
+-->
+<SimpleSchedule xmlns="urn:gsda:synthetic:ccsds-simple-schedule:1.0">
+  <header>
+    <originator>HELIOS-OPS</originator>
+    <creationDate>2027-01-17T18:00:00Z</creationDate>
+    <simpleScheduleStatus>RELEASED</simpleScheduleStatus>
+    <startTime>2027-01-18T00:00:00Z</startTime>
+    <endTime>2027-01-20T00:00:00Z</endTime>
+  </header>
+  <ScheduledPackage scheduledPackageId="pkg-helios1-svalbard">
+    <user>HELIOS-1</user>
+    <noradId>99901</noradId>
+    <cosparId>2026-101A</cosparId>
+    <operator>Helios Imaging</operator>
+    <orbitRegime>sso</orbitRegime>
+    <ScheduledActivity scheduledActivityId="act-s-ttc">
+      <activityStatus>COMMITTED</activityStatus>
+      <apertureRef>SVALSAT-SG42</apertureRef>
+      <stationName>Svalbard</stationName>
+      <beginningOfTrack>2027-018T02:14:22.000Z</beginningOfTrack>
+      <endOfTrack>2027-018T02:26:08.000Z</endOfTrack>
+      <orbitNumber>18432</orbitNumber>
+      <serviceType>TELEMETRY</serviceType>
+    </ScheduledActivity>
+  </ScheduledPackage>
+  <ScheduledPackage scheduledPackageId="pkg-helios2-troll">
+    <user>HELIOS-2</user>
+    <noradId>99902</noradId>
+    <cosparId>2026-101B</cosparId>
+    <operator>Helios Imaging</operator>
+    <orbitRegime>sso</orbitRegime>
+    <ScheduledActivity scheduledActivityId="act-x-payload">
+      <activityStatus>COMMITTED</activityStatus>
+      <apertureRef>TROLL-TR3</apertureRef>
+      <stationName>Troll</stationName>
+      <beginningOfTrack>2027-01-18T09:02:10Z</beginningOfTrack>
+      <endOfTrack>2027-01-18T09:13:40Z</endOfTrack>
+      <orbitNumber>18433</orbitNumber>
+      <serviceType>OFFLINE-TM RECORDING</serviceType>
+    </ScheduledActivity>
+  </ScheduledPackage>
+  <ScheduledPackage scheduledPackageId="pkg-helios2-singapore">
+    <user>HELIOS-2</user>
+    <noradId>99902</noradId>
+    <cosparId>2026-101B</cosparId>
+    <operator>Helios Imaging</operator>
+    <orbitRegime>sso</orbitRegime>
+    <ScheduledActivity scheduledActivityId="act-tentative">
+      <activityStatus>TENTATIVE</activityStatus>
+      <apertureRef>SNG-2</apertureRef>
+      <stationName>Singapore</stationName>
+      <beginningOfTrack>2027-019T13:05:00.000Z</beginningOfTrack>
+      <endOfTrack>2027-019T13:12:00.000Z</endOfTrack>
+      <serviceType>TELEMETRY</serviceType>
+    </ScheduledActivity>
+  </ScheduledPackage>
+  <ScheduledPackage scheduledPackageId="pkg-svalbard-maintenance">
+    <user>UNALLOCATED</user>
+    <ScheduledActivity scheduledActivityId="act-maint">
+      <activityStatus>UNAVAILABLE</activityStatus>
+      <apertureRef>SVALSAT-SG42</apertureRef>
+      <stationName>Svalbard</stationName>
+      <beginningOfTrack>2027-018T04:00:00.000Z</beginningOfTrack>
+      <endOfTrack>2027-018T05:00:00.000Z</endOfTrack>
+      <serviceType>UNUSED</serviceType>
+    </ScheduledActivity>
+  </ScheduledPackage>
+</SimpleSchedule>

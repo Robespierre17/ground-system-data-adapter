@@ -1,0 +1,13 @@
+{
+  "gsdaFixture": {"kind": "synthetic", "purpose": "strict-mode failure: startTime is required"},
+  "contactList": [
+    {
+      "contactId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "contactStatus": "SCHEDULED",
+      "endTime": "2027-01-20T00:10:00Z",
+      "groundStation": "Ohio 1",
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/demo",
+      "tags": {"spacecraft": "HELIOS-1", "noradId": "99901"}
+    }
+  ]
+}

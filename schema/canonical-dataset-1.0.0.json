@@ -1,0 +1,1040 @@
+{
+  "$defs": {
+    "Commitment": {
+      "description": "How firm the reservation is, independent of execution status.",
+      "enum": [
+        "none",
+        "tentative",
+        "committed"
+      ],
+      "title": "Commitment",
+      "type": "string"
+    },
+    "Contact": {
+      "additionalProperties": false,
+      "description": "One planned or executed contact (a pass) between a spacecraft and an aperture.",
+      "properties": {
+        "id": {
+          "description": "Canonical id, {provider}:{provider_contact_id}.",
+          "title": "Id",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "provider_contact_id": {
+          "description": "Identifier from the source record.",
+          "title": "Provider Contact Id",
+          "type": "string"
+        },
+        "satellite_id": {
+          "title": "Satellite Id",
+          "type": "string"
+        },
+        "ground_station_id": {
+          "title": "Ground Station Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ContactStatus"
+        },
+        "commitment": {
+          "$ref": "#/$defs/Commitment",
+          "default": "none"
+        },
+        "raw_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Provider status token, unmodified.",
+          "title": "Raw Status"
+        },
+        "window_kind": {
+          "$ref": "#/$defs/WindowKind"
+        },
+        "planned_aos": {
+          "description": "Start of the primary window. See window_kind.",
+          "format": "date-time",
+          "title": "Planned Aos",
+          "type": "string"
+        },
+        "planned_los": {
+          "description": "End of the primary window. See window_kind.",
+          "format": "date-time",
+          "title": "Planned Los",
+          "type": "string"
+        },
+        "max_elevation_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum elevation in degrees. Predicted or reported, as the source gave it.",
+          "title": "Max Elevation Deg"
+        },
+        "aos_azimuth_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Azimuth at window start, degrees clockwise from true north, [0, 360).",
+          "title": "Aos Azimuth Deg"
+        },
+        "los_azimuth_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Azimuth at window end, degrees clockwise from true north, [0, 360).",
+          "title": "Los Azimuth Deg"
+        },
+        "actual_aos": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured AOS, only when the source distinguishes it from the plan.",
+          "title": "Actual Aos"
+        },
+        "actual_los": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured LOS, only when the source distinguishes it from the plan.",
+          "title": "Actual Los"
+        },
+        "visibility_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mask-crossing visibility start, when the source provides it.",
+          "title": "Visibility Start"
+        },
+        "visibility_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mask-crossing visibility end, when the source provides it.",
+          "title": "Visibility End"
+        },
+        "setup_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pre-pass setup start (AWS prePassStartTime).",
+          "title": "Setup Start"
+        },
+        "teardown_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Post-pass teardown end (AWS postPassEndTime).",
+          "title": "Teardown End"
+        },
+        "band": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RfBand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "polarization": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Polarization"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "downlink_frequency_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Downlink Frequency Hz"
+        },
+        "uplink_frequency_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uplink Frequency Hz"
+        },
+        "downlink_rate_bps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Downlink Rate Bps"
+        },
+        "uplink_rate_bps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uplink Rate Bps"
+        },
+        "data_volume_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bytes received. Zero is a reported empty pass, not an unknown volume.",
+          "title": "Data Volume Bytes"
+        },
+        "decoded_frame_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decoded Frame Count"
+        },
+        "orbit_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Orbit Number"
+        },
+        "service_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Provider service token, such as a CCSDS serviceType. Not inferred.",
+          "title": "Service Type"
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Provider text, unmodified.",
+          "title": "Failure Reason"
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FailureCategory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keyword classification of failure_reason. Null when there is no reason."
+        }
+      },
+      "required": [
+        "id",
+        "provider",
+        "provider_contact_id",
+        "satellite_id",
+        "ground_station_id",
+        "status",
+        "window_kind",
+        "planned_aos",
+        "planned_los"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
+    "ContactStatus": {
+      "description": "Provider-neutral contact state.",
+      "enum": [
+        "available",
+        "scheduled",
+        "cancelled",
+        "in_progress",
+        "completed",
+        "partial",
+        "failed",
+        "failed_to_schedule",
+        "unknown"
+      ],
+      "title": "ContactStatus",
+      "type": "string"
+    },
+    "FailureCategory": {
+      "description": "Keyword classification of ``failure_reason``. Not a vendor taxonomy.",
+      "enum": [
+        "rf_lock",
+        "weather",
+        "scheduling",
+        "ephemeris",
+        "equipment",
+        "customer",
+        "no_frames",
+        "mask",
+        "unknown"
+      ],
+      "title": "FailureCategory",
+      "type": "string"
+    },
+    "GroundStation": {
+      "additionalProperties": false,
+      "description": "An aperture when the source names an antenna, otherwise a site.\n\nv1 does not reconcile the same physical site across networks. A KSAT\nSvalbard record and a CCSDS Svalbard record stay two stations; pass-level\nduplicate detection is time-based on the spacecraft.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Site name, for example Ohio 1 or Svalbard.",
+          "title": "Name",
+          "type": "string"
+        },
+        "network": {
+          "description": "Adapter or network id that reported the site.",
+          "title": "Network",
+          "type": "string"
+        },
+        "site_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Provider site or aperture code.",
+          "title": "Site Code"
+        },
+        "antenna": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Antenna name when distinct from the site code.",
+          "title": "Antenna"
+        },
+        "latitude_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WGS84 latitude in degrees.",
+          "title": "Latitude Deg"
+        },
+        "longitude_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WGS84 longitude in degrees.",
+          "title": "Longitude Deg"
+        },
+        "altitude_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Altitude above the WGS84 ellipsoid, meters.",
+          "title": "Altitude M"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Provider region string, copied through and not validated.",
+          "title": "Region"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "network"
+      ],
+      "title": "GroundStation",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "One structured warning or error. Error severity means a record or file was rejected.",
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/IssueSeverity"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location in the source, such as contactList[0].startTime or line:4.",
+          "title": "Path"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "record_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Id"
+        }
+      },
+      "required": [
+        "severity",
+        "code",
+        "message"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "IssueSeverity": {
+      "enum": [
+        "error",
+        "warning"
+      ],
+      "title": "IssueSeverity",
+      "type": "string"
+    },
+    "LinkEvent": {
+      "additionalProperties": false,
+      "description": "One link or pointing sample associated with a contact.\n\nSamples are not synthesized. A ``carrier_locked`` flag on a sample is not\npromoted into a separate lock event unless the source reported one.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "contact_id": {
+          "title": "Contact Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkEventKind",
+          "default": "sample"
+        },
+        "elevation_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elevation Deg"
+        },
+        "azimuth_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Azimuth Deg"
+        },
+        "eb_n0_db": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Eb/N0 in decibels. Not Es/N0.",
+          "title": "Eb N0 Db"
+        },
+        "rssi_dbm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Received signal strength in dBm.",
+          "title": "Rssi Dbm"
+        },
+        "carrier_locked": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Carrier Locked"
+        },
+        "bit_error_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bit Error Rate"
+        },
+        "data_rate_bps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Rate Bps"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        }
+      },
+      "required": [
+        "id",
+        "contact_id",
+        "timestamp"
+      ],
+      "title": "LinkEvent",
+      "type": "object"
+    },
+    "LinkEventKind": {
+      "enum": [
+        "sample",
+        "carrier_lock",
+        "carrier_unlock",
+        "anomaly"
+      ],
+      "title": "LinkEventKind",
+      "type": "string"
+    },
+    "OrbitRegime": {
+      "enum": [
+        "leo",
+        "sso",
+        "meo",
+        "geo",
+        "heo",
+        "lunar",
+        "unknown"
+      ],
+      "title": "OrbitRegime",
+      "type": "string"
+    },
+    "Overlap": {
+      "additionalProperties": false,
+      "description": "Two contacts for the same spacecraft whose windows collide or match.\n\n``possible_duplicate`` means both endpoints lie within the duplicate\ntolerance (default 60 s). Treat that pair as one pass reported twice.\n``same_spacecraft`` is any other positive overlap of active contacts\n(scheduled, in progress, completed, partial, or failed). Cancelled,\navailable, and failed-to-schedule contacts do not raise ``same_spacecraft``\noverlaps, but they can still be duplicates of a plan.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/OverlapKind"
+        },
+        "satellite_id": {
+          "title": "Satellite Id",
+          "type": "string"
+        },
+        "contact_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Contact Ids",
+          "type": "array"
+        },
+        "start": {
+          "description": "Start of the intersection, or the later AOS when there is none.",
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        },
+        "overlap_seconds": {
+          "description": "Length of the intersection. Zero when a near-duplicate does not intersect.",
+          "title": "Overlap Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "satellite_id",
+        "contact_ids",
+        "start",
+        "end",
+        "overlap_seconds"
+      ],
+      "title": "Overlap",
+      "type": "object"
+    },
+    "OverlapKind": {
+      "enum": [
+        "same_spacecraft",
+        "possible_duplicate"
+      ],
+      "title": "OverlapKind",
+      "type": "string"
+    },
+    "Polarization": {
+      "enum": [
+        "RHCP",
+        "LHCP",
+        "linear_horizontal",
+        "linear_vertical",
+        "none",
+        "unknown"
+      ],
+      "title": "Polarization",
+      "type": "string"
+    },
+    "RfBand": {
+      "enum": [
+        "VHF",
+        "UHF",
+        "L",
+        "S",
+        "C",
+        "X",
+        "Ku",
+        "Ka",
+        "optical",
+        "unknown"
+      ],
+      "title": "RfBand",
+      "type": "string"
+    },
+    "Satellite": {
+      "additionalProperties": false,
+      "description": "A spacecraft identity. Ids prefer ``norad:{catalog}`` when a catalog number is known.",
+      "properties": {
+        "id": {
+          "description": "Stable id inside this dataset, typically norad:{id} or name:{slug}.",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Spacecraft name as carried by the source.",
+          "title": "Name",
+          "type": "string"
+        },
+        "norad_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NORAD catalog number, when the source provides one.",
+          "title": "Norad Id"
+        },
+        "cospar_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "International designator, for example 2026-101A.",
+          "title": "Cospar Id"
+        },
+        "operator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Operator name, when the source provides one.",
+          "title": "Operator"
+        },
+        "orbit_regime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrbitRegime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orbit regime only when the source states it. The adapter does not infer it."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Satellite",
+      "type": "object"
+    },
+    "SourceDescriptor": {
+      "additionalProperties": false,
+      "description": "Provenance for one input that contributed to a dataset.",
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "source_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Name"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "exported_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When this source was converted. Preserved across merge.",
+          "title": "Exported At"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adapter assumption that should travel with the file.",
+          "title": "Note"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "title": "SourceDescriptor",
+      "type": "object"
+    },
+    "WindowKind": {
+      "description": "What ``planned_aos`` / ``planned_los`` were mapped from.",
+      "enum": [
+        "scheduled_aos",
+        "reservation",
+        "beginning_of_track"
+      ],
+      "title": "WindowKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The document other tools consume.\n\n``kind`` is ``provider_export`` for one adapter run and ``merged_timeline``\nafter ``merge``. The entity schema is the same either way, so a replay\ntimeline, a scheduler, and a power model can share one reader.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "provider_export",
+        "merged_timeline"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceDescriptor"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "satellites": {
+      "items": {
+        "$ref": "#/$defs/Satellite"
+      },
+      "title": "Satellites",
+      "type": "array"
+    },
+    "ground_stations": {
+      "items": {
+        "$ref": "#/$defs/GroundStation"
+      },
+      "title": "Ground Stations",
+      "type": "array"
+    },
+    "contacts": {
+      "items": {
+        "$ref": "#/$defs/Contact"
+      },
+      "title": "Contacts",
+      "type": "array"
+    },
+    "link_events": {
+      "items": {
+        "$ref": "#/$defs/LinkEvent"
+      },
+      "title": "Link Events",
+      "type": "array"
+    },
+    "overlaps": {
+      "items": {
+        "$ref": "#/$defs/Overlap"
+      },
+      "title": "Overlaps",
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "generated_at",
+    "sources",
+    "satellites",
+    "ground_stations",
+    "contacts",
+    "link_events",
+    "overlaps",
+    "issues"
+  ],
+  "title": "CanonicalDataset",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gsda:schema:canonical-dataset:1.0.0"
+}
