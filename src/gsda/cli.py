@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 from typing import NoReturn
@@ -19,6 +19,8 @@ from gsda.models import (
     format_issues,
 )
 from gsda.service import convert, list_providers, load_dataset, merge
+from gsda.summary import summarize
+from gsda.timeline import render_timeline
 from gsda.timeutil import TimeError, parse_timestamp
 
 app = typer.Typer(
@@ -72,7 +74,13 @@ def convert_command(
         "--generated-at",
         help="UTC timestamp to store as generated_at. Default is the current time.",
     ),
-    duplicate_seconds: float = typer.Option(60.0, "--duplicate-seconds", min=0),
+    duplicate_ratio: float = typer.Option(
+        0.8,
+        "--duplicate-ratio",
+        min=0.01,
+        max=1.0,
+        help="Minimum shared fraction of the shorter window for two providers to be one pass.",
+    ),
 ) -> None:
     """Convert one provider file to the canonical dataset."""
     try:
@@ -81,7 +89,7 @@ def convert_command(
             source,
             lenient=lenient,
             now=_parse_generated_at(generated_at),
-            duplicate_tolerance=timedelta(seconds=duplicate_seconds),
+            duplicate_ratio=duplicate_ratio,
         )
     except UnknownProviderError as exc:
         _fail(exc, 2)
@@ -101,7 +109,7 @@ def merge_command(
     generated_at: str | None = typer.Option(
         None, "--generated-at", help="UTC timestamp to store as generated_at."
     ),
-    duplicate_seconds: float = typer.Option(60.0, "--duplicate-seconds", min=0),
+    duplicate_ratio: float = typer.Option(0.8, "--duplicate-ratio", min=0.01, max=1.0),
 ) -> None:
     """Merge canonical JSON files into one timeline, recomputing overlaps."""
     loaded = []
@@ -114,13 +122,43 @@ def merge_command(
         dataset = merge(
             loaded,
             now=_parse_generated_at(generated_at),
-            duplicate_tolerance=timedelta(seconds=duplicate_seconds),
+            duplicate_ratio=duplicate_ratio,
         )
     except ConversionError as exc:
         _fail(exc, 1)
     _write(dataset, output)
+    for line in summarize(dataset):
+        typer.echo(line)
     if _has_errors(dataset):
         raise typer.Exit(1)
+
+
+@app.command("summary")
+def summary_command(
+    source: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+) -> None:
+    """Print the short operator summary for a canonical JSON file."""
+    try:
+        dataset = load_dataset(source)
+    except GsdaError as exc:
+        _fail(exc, 1)
+    for line in summarize(dataset):
+        typer.echo(line)
+
+
+@app.command("timeline")
+def timeline_command(
+    source: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+    html: Path = typer.Option(..., "--html", help="Write a self-contained HTML page here."),
+) -> None:
+    """Write a static timeline page. Stations are rows and passes are bars."""
+    try:
+        dataset = load_dataset(source)
+    except GsdaError as exc:
+        _fail(exc, 1)
+    html.parent.mkdir(parents=True, exist_ok=True)
+    html.write_text(render_timeline(dataset), encoding="utf-8")
+    typer.echo(f"wrote {html}")
 
 
 @app.command("validate")

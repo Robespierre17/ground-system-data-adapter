@@ -1,31 +1,33 @@
 {
   "gsdaFixture": {
     "kind": "synthetic",
-    "mission": "Helios Imaging, fictional. NORAD 99901 and 99902 are not real catalog numbers.",
-    "modeledOn": "AWS Ground Station ContactData (ListContacts / DescribeContact)",
-    "not": "An AWS API response, a boto3 export, or a statement about which antennas were on the network in 2027.",
-    "extensions": [
-      "tags.spacecraft, tags.noradId, tags.cosparId, tags.operator, tags.orbitRegime are free-form tags an operator would attach. The Contact API does not define them.",
-      "downlinkSummary and linkSamples are operator joins. ContactData has no band, byte count, or Eb/N0."
-    ],
-    "deliberateMix": "Stockholm uses Unix epoch seconds and a radian elevation, which the public Elevation type allows. The other contacts use ISO-8601 and DEGREE_ANGLE."
+    "generatedBy": "scripts/generate_helios_week.py",
+    "not": "An AWS API response. Contact fields follow ContactData; downlinkSummary and linkSamples are operator extensions."
   },
+  "satellites": [
+    {
+      "satelliteId": "helios-1",
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-1",
+      "noradSatelliteID": 99901
+    },
+    {
+      "satelliteId": "helios-2",
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-2",
+      "noradSatelliteID": 99902
+    }
+  ],
   "contactList": [
     {
-      "contactId": "11111111-1111-4111-8111-111111111111",
+      "contactId": "d43a3967-2185-4cc6-8567-3c31caa70d0e",
       "contactStatus": "FAILED",
-      "startTime": "2027-01-18T11:41:06Z",
-      "endTime": "2027-01-18T11:49:12Z",
-      "visibilityStartTime": "2027-01-18T11:40:30Z",
-      "visibilityEndTime": "2027-01-18T11:50:00Z",
-      "prePassStartTime": "2027-01-18T11:38:06Z",
-      "postPassEndTime": "2027-01-18T11:51:12Z",
-      "groundStation": "Ohio 1",
-      "region": "us-east-2",
-      "maximumElevation": {"unit": "DEGREE_ANGLE", "value": 28.4},
-      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/8b1c0a0e-1111-4111-8111-111111111111",
-      "missionProfileArn": "arn:aws:groundstation:us-east-2:123456789012:mission-profile/helios-x-rhcp",
-      "errorMessage": "Downlink carrier lock not achieved before LOS",
+      "startTime": "2027-01-18T10:21:58Z",
+      "endTime": "2027-01-18T10:31:11Z",
+      "groundStation": "Punta Arenas 1",
+      "maximumElevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 50.2
+      },
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-1",
       "tags": {
         "spacecraft": "HELIOS-1",
         "noradId": "99901",
@@ -36,21 +38,30 @@
       "downlinkSummary": {
         "band": "X",
         "polarization": "RIGHT_HAND",
-        "centerFrequency": {"value": 8212.5, "units": "MHz"},
-        "downlinkRate": {"value": 150, "units": "Mbps"},
+        "centerFrequency": {
+          "value": 8212.5,
+          "units": "MHz"
+        },
+        "downlinkRate": {
+          "value": 320.0,
+          "units": "Mbps"
+        },
         "bytesReceived": 0,
         "decodedFrameCount": 0
-      }
+      },
+      "errorMessage": "Downlink carrier lock not achieved before LOS"
     },
     {
-      "contactId": "22222222-2222-4222-8222-222222222222",
+      "contactId": "af687d89-de79-46bc-8e74-ee85ad110759",
       "contactStatus": "COMPLETED",
-      "startTime": "2027-01-18T18:22:40Z",
-      "endTime": "2027-01-18T18:33:05Z",
+      "startTime": "2027-01-19T02:39:59Z",
+      "endTime": "2027-01-19T02:40:13Z",
       "groundStation": "Punta Arenas 1",
-      "maximumElevation": {"unit": "DEGREE_ANGLE", "value": 61.7},
-      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/8b1c0a0e-1111-4111-8111-111111111111",
-      "missionProfileArn": "arn:aws:groundstation:us-east-2:123456789012:mission-profile/helios-x-rhcp",
+      "maximumElevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 5.0
+      },
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-1",
       "tags": {
         "spacecraft": "HELIOS-1",
         "noradId": "99901",
@@ -61,21 +72,29 @@
       "downlinkSummary": {
         "band": "X",
         "polarization": "RIGHT_HAND",
-        "centerFrequency": {"value": 8212.5, "units": "MHz"},
-        "downlinkRate": {"value": 320, "units": "Mbps"},
-        "bytesReceived": 1929379840,
-        "decodedFrameCount": 184220
+        "centerFrequency": {
+          "value": 8212.5,
+          "units": "MHz"
+        },
+        "downlinkRate": {
+          "value": 320.0,
+          "units": "Mbps"
+        },
+        "bytesReceived": 502948656,
+        "decodedFrameCount": 41912
       }
     },
     {
-      "contactId": "33333333-3333-4333-8333-333333333333",
+      "contactId": "d64baee1-9425-4b1d-887a-d48b956ffd73",
       "contactStatus": "SCHEDULED",
-      "startTime": 1800418560,
-      "endTime": 1800419250,
-      "groundStation": "Stockholm 1",
-      "region": "eu-north-1",
-      "maximumElevation": {"unit": "RADIAN", "value": 0.5235987755982988},
-      "satelliteArn": "arn:aws:groundstation:eu-north-1:123456789012:satellite/8b1c0a0e-1111-4111-8111-111111111111",
+      "startTime": "2027-01-24T00:42:56Z",
+      "endTime": "2027-01-24T00:51:58Z",
+      "groundStation": "Punta Arenas 1",
+      "maximumElevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 45.6
+      },
+      "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-1",
       "tags": {
         "spacecraft": "HELIOS-1",
         "noradId": "99901",
@@ -86,137 +105,113 @@
       "downlinkSummary": {
         "band": "X",
         "polarization": "RIGHT_HAND",
-        "centerFrequency": {"value": 8212.5, "units": "MHz"},
-        "downlinkRate": {"value": 320, "units": "Mbps"}
-      }
-    },
-    {
-      "contactId": "44444444-4444-4444-8444-444444444444",
-      "contactStatus": "COMPLETED",
-      "startTime": "2027-01-18T15:05:12Z",
-      "endTime": "2027-01-18T15:14:48Z",
-      "groundStation": "Oregon 1",
-      "region": "us-west-2",
-      "maximumElevation": {"unit": "DEGREE_ANGLE", "value": 44.0},
-      "satelliteArn": "arn:aws:groundstation:us-west-2:123456789012:satellite/8b1c0a0e-2222-4222-8222-222222222222",
-      "missionProfileArn": "arn:aws:groundstation:us-west-2:123456789012:mission-profile/helios-s-ttc",
-      "tags": {
-        "spacecraft": "HELIOS-2",
-        "noradId": "99902",
-        "cosparId": "2026-101B",
-        "operator": "Helios Imaging",
-        "orbitRegime": "sso"
-      },
-      "downlinkSummary": {
-        "band": "S",
-        "polarization": "RHCP",
-        "centerFrequency": {"value": 2250, "units": "MHz"},
-        "downlinkRate": {"value": 1, "units": "Mbps"},
-        "bytesReceived": 12582912,
-        "decodedFrameCount": 4020
-      }
-    },
-    {
-      "contactId": "55555555-5555-4555-8555-555555555555",
-      "contactStatus": "CANCELLED",
-      "startTime": "2027-01-21T07:48:00Z",
-      "endTime": "2027-01-21T07:57:20Z",
-      "groundStation": "Hawaii 1",
-      "maximumElevation": {"unit": "DEGREE_ANGLE", "value": 22.0},
-      "satelliteArn": "arn:aws:groundstation:us-west-2:123456789012:satellite/8b1c0a0e-2222-4222-8222-222222222222",
-      "errorMessage": "Customer cancelled",
-      "tags": {
-        "spacecraft": "HELIOS-2",
-        "noradId": "99902",
-        "cosparId": "2026-101B",
-        "operator": "Helios Imaging",
-        "orbitRegime": "sso"
-      }
-    },
-    {
-      "contactId": "66666666-6666-4666-8666-666666666666",
-      "contactStatus": "AWS_CANCELLED",
-      "startTime": "2027-01-19T20:02:00Z",
-      "endTime": "2027-01-19T20:11:30Z",
-      "groundStation": "Cape Town 1",
-      "region": "af-south-1",
-      "maximumElevation": {"unit": "DEGREE_ANGLE", "value": 36.5},
-      "satelliteArn": "arn:aws:groundstation:af-south-1:123456789012:satellite/8b1c0a0e-1111-4111-8111-111111111111",
-      "errorMessage": "Cancelled by provider",
-      "tags": {
-        "spacecraft": "HELIOS-1",
-        "noradId": "99901",
-        "cosparId": "2026-101A",
-        "operator": "Helios Imaging",
-        "orbitRegime": "sso"
+        "centerFrequency": {
+          "value": 8212.5,
+          "units": "MHz"
+        },
+        "downlinkRate": {
+          "value": 320.0,
+          "units": "Mbps"
+        }
       }
     }
   ],
   "linkSamples": [
     {
-      "contactId": "11111111-1111-4111-8111-111111111111",
-      "timestamp": "2027-01-18T11:42:06Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 8.2},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 141.0},
-      "ebN0Db": -1.5,
-      "rssiDbm": -118.0,
-      "carrierLock": false,
-      "message": "no carrier at expected frequency"
-    },
-    {
-      "contactId": "11111111-1111-4111-8111-111111111111",
-      "timestamp": "2027-01-18T11:44:06Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 18.6},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 152.0},
-      "ebN0Db": -0.8,
-      "rssiDbm": -114.2,
-      "carrierLock": false
-    },
-    {
-      "contactId": "11111111-1111-4111-8111-111111111111",
-      "timestamp": "2027-01-18T11:47:06Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 27.1},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 166.5},
-      "ebN0Db": -1.1,
+      "contactId": "d43a3967-2185-4cc6-8567-3c31caa70d0e",
+      "timestamp": "2027-01-18T10:23:36Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 10.0
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 52.8
+      },
+      "ebN0Db": -1.0,
       "rssiDbm": -116.0,
       "carrierLock": false,
       "message": "no carrier at expected frequency"
     },
     {
-      "contactId": "22222222-2222-4222-8222-222222222222",
-      "timestamp": "2027-01-18T18:23:10Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 15.0},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 148.0},
-      "ebN0Db": 2.4,
-      "rssiDbm": -104.0,
-      "carrierLock": false
+      "contactId": "d43a3967-2185-4cc6-8567-3c31caa70d0e",
+      "timestamp": "2027-01-18T10:26:03Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 22.6
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 72.8
+      },
+      "ebN0Db": -1.0,
+      "rssiDbm": -116.0,
+      "carrierLock": false,
+      "message": "no carrier at expected frequency"
     },
     {
-      "contactId": "22222222-2222-4222-8222-222222222222",
-      "timestamp": "2027-01-18T18:24:10Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 34.2},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 160.5},
-      "ebN0Db": 7.1,
-      "rssiDbm": -96.4,
-      "carrierLock": true
+      "contactId": "d43a3967-2185-4cc6-8567-3c31caa70d0e",
+      "timestamp": "2027-01-18T10:28:30Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 35.1
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 92.8
+      },
+      "ebN0Db": -1.0,
+      "rssiDbm": -116.0,
+      "carrierLock": false,
+      "message": "no carrier at expected frequency"
     },
     {
-      "contactId": "22222222-2222-4222-8222-222222222222",
-      "timestamp": "2027-01-18T18:26:40Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 61.0},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 178.2},
-      "ebN0Db": 12.4,
-      "rssiDbm": -88.1,
-      "carrierLock": true
+      "contactId": "af687d89-de79-46bc-8e74-ee85ad110759",
+      "timestamp": "2027-01-19T02:40:02Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 1.0
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 242.8
+      },
+      "ebN0Db": 2.2,
+      "rssiDbm": -90.0,
+      "carrierLock": true,
+      "message": null
     },
     {
-      "contactId": "22222222-2222-4222-8222-222222222222",
-      "timestamp": "2027-01-18T18:30:40Z",
-      "elevation": {"unit": "DEGREE_ANGLE", "value": 40.5},
-      "azimuth": {"unit": "DEGREE_ANGLE", "value": 201.0},
-      "ebN0Db": 9.6,
-      "rssiDbm": -93.0,
-      "carrierLock": true
+      "contactId": "af687d89-de79-46bc-8e74-ee85ad110759",
+      "timestamp": "2027-01-19T02:40:05Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 2.3
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 262.8
+      },
+      "ebN0Db": 4.95,
+      "rssiDbm": -90.0,
+      "carrierLock": true,
+      "message": null
+    },
+    {
+      "contactId": "af687d89-de79-46bc-8e74-ee85ad110759",
+      "timestamp": "2027-01-19T02:40:09Z",
+      "elevation": {
+        "unit": "DEGREE_ANGLE",
+        "value": 3.5
+      },
+      "azimuth": {
+        "unit": "DEGREE_ANGLE",
+        "value": 282.8
+      },
+      "ebN0Db": 7.699999999999999,
+      "rssiDbm": -90.0,
+      "carrierLock": true,
+      "message": null
     }
   ]
 }

@@ -1,8 +1,9 @@
 # Synthetic fixtures
 
-Every file in this directory is **invented**. The spacecraft (Helios Imaging,
-NORAD 99901 and 99902), contacts, angles, and volumes are not from a real
-mission and are not safe to use for pointing or operations.
+Every file in this directory is invented. `helios-week.*` is a 7-day propagation
+of two fictional sun-synchronous satellites, written by
+`scripts/generate_helios_week.py`. NORAD 99901 and 99902 are not real catalog
+numbers. Do not use any of this for pointing or operations.
 
 The shapes are documented in `docs/providers.md`:
 

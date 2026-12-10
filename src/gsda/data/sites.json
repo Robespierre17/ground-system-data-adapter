@@ -1,0 +1,41 @@
+{
+  "note": "Hand-written approximate WGS84 positions for duplicate matching. Not surveyed antenna coordinates and not for pointing.",
+  "sites": [
+    {
+      "id": "svalbard",
+      "name": "Svalbard",
+      "latitude_deg": 78.2297,
+      "longitude_deg": 15.4078,
+      "altitude_m": 450,
+      "min_elevation_deg": 5.0,
+      "aliases": ["svalbard", "svalsat", "svalsat-sg42", "svalsat-sg-42", "svalsat-sg11", "svalsat-sg-11", "sg-42", "sg-11"]
+    },
+    {
+      "id": "troll",
+      "name": "Troll",
+      "latitude_deg": -72.0117,
+      "longitude_deg": 2.535,
+      "altitude_m": 1270,
+      "min_elevation_deg": 5.0,
+      "aliases": ["troll", "trollsat", "troll-tr3", "troll-tr4", "tr-3", "tr-4"]
+    },
+    {
+      "id": "punta-arenas",
+      "name": "Punta Arenas",
+      "latitude_deg": -53.0026,
+      "longitude_deg": -70.8456,
+      "altitude_m": 34,
+      "min_elevation_deg": 5.0,
+      "aliases": ["punta-arenas", "punta-arenas-1", "puq", "puq-pa1", "puq-pa2", "pa-1", "pa-2"]
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore",
+      "latitude_deg": 1.297,
+      "longitude_deg": 103.786,
+      "altitude_m": 15,
+      "min_elevation_deg": 5.0,
+      "aliases": ["singapore", "singapore-1", "sng", "sng-2", "sng-3", "sn-2", "sn-3"]
+    }
+  ]
+}

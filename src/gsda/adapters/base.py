@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Protocol
 
 from gsda.models import CanonicalDataset
@@ -38,6 +38,6 @@ class ProviderAdapter(Protocol):
         *,
         source_name: str | None,
         now: datetime,
-        duplicate_tolerance: timedelta,
+        duplicate_ratio: float,
     ) -> CanonicalDataset:
         """Parse ``data`` into a canonical dataset."""

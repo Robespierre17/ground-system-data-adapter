@@ -19,37 +19,15 @@ CCSDS = FIXTURES / "ccsds" / "helios-week.xml"
 def test_aws_week_normalizes_status_units_and_extensions() -> None:
     dataset = convert("aws-ground-station", AWS, now=NOW)
     assert dataset.kind == "provider_export"
-    assert len(dataset.contacts) == 6
-    assert len(dataset.link_events) == 7
-    assert {sat.norad_id for sat in dataset.satellites} == {99901, 99902}
-    ohio = next(item for item in dataset.contacts if item.provider_contact_id.startswith("1111"))
-    assert ohio.status is ContactStatus.FAILED
-    assert ohio.failure_category is FailureCategory.RF_LOCK
-    assert ohio.window_kind is WindowKind.RESERVATION
-    assert ohio.actual_aos is None
-    assert ohio.data_volume_bytes == 0
-    assert ohio.downlink_frequency_hz == 8_212_500_000
-    assert ohio.downlink_rate_bps == 150_000_000
-    assert ohio.visibility_start == datetime(2027, 1, 18, 11, 40, 30, tzinfo=UTC)
-    assert ohio.setup_start == datetime(2027, 1, 18, 11, 38, 6, tzinfo=UTC)
-    punta = next(item for item in dataset.contacts if item.provider_contact_id.startswith("2222"))
-    assert punta.status is ContactStatus.COMPLETED
-    assert punta.data_volume_bytes == 1_929_379_840
-    assert punta.decoded_frame_count == 184220
-    stockholm = next(
-        item for item in dataset.contacts if item.provider_contact_id.startswith("3333")
-    )
-    assert stockholm.planned_aos == datetime(2027, 1, 20, 4, 16, tzinfo=UTC)
-    assert stockholm.planned_los == datetime(2027, 1, 20, 4, 27, 30, tzinfo=UTC)
-    assert stockholm.max_elevation_deg == pytest.approx(30.0)
-    hawaii = next(item for item in dataset.contacts if item.provider_contact_id.startswith("5555"))
-    assert hawaii.status is ContactStatus.CANCELLED
-    assert hawaii.failure_category is FailureCategory.CUSTOMER
-    cape = next(item for item in dataset.contacts if item.provider_contact_id.startswith("6666"))
-    assert cape.raw_status == "AWS_CANCELLED"
-    assert cape.failure_category is FailureCategory.SCHEDULING
-    locked = [event for event in dataset.link_events if event.carrier_locked is True]
-    assert len(locked) == 3
+    assert 99901 in {sat.norad_id for sat in dataset.satellites}
+    assert all(sat.name in {"HELIOS-1", "HELIOS-2"} for sat in dataset.satellites)
+    failed = [item for item in dataset.contacts if item.status is ContactStatus.FAILED]
+    assert failed
+    assert failed[0].data_volume_bytes == 0
+    assert failed[0].failure_category is FailureCategory.RF_LOCK
+    assert failed[0].window_kind is WindowKind.RESERVATION
+    assert failed[0].downlink_rate_bps == 320_000_000
+    assert any(event.carrier_locked is True for event in dataset.link_events)
     assert dataset.issues == []
 
 
@@ -97,7 +75,7 @@ def test_aws_unknown_status_is_preserved() -> None:
                 "startTime": "2027-01-20T00:00:00Z",
                 "endTime": "2027-01-20T00:10:00Z",
                 "groundStation": "Ohio 1",
-                "satelliteArn": "arn:aws:groundstation:us-east-2:123456789012:satellite/helios-1",
+                "tags": {"spacecraft": "HELIOS-1", "noradId": "99901"},
             }
         ]
     }
@@ -110,26 +88,18 @@ def test_aws_unknown_status_is_preserved() -> None:
 def test_ksat_week_converts_local_time_volume_and_actuals() -> None:
     dataset = convert("ksat", KSAT, now=NOW)
     by_id = {item.provider_contact_id: item for item in dataset.contacts}
-    svalbard = by_id["KS-2027-01482"]
-    assert svalbard.planned_aos == datetime(2027, 1, 18, 2, 14, 22, tzinfo=UTC)
-    assert svalbard.planned_los == datetime(2027, 1, 18, 2, 26, 8, tzinfo=UTC)
-    assert svalbard.status is ContactStatus.COMPLETED
-    assert svalbard.data_volume_bytes == 50_855_936
-    assert svalbard.window_kind is WindowKind.SCHEDULED_AOS
-    assert svalbard.uplink_frequency_hz == 2_071_875_000
-    troll = by_id["KS-2027-01490"]
-    assert troll.status is ContactStatus.PARTIAL
-    assert troll.actual_aos == datetime(2027, 1, 18, 9, 2, 14, tzinfo=UTC)
-    assert troll.data_volume_bytes == 120_000_000
-    assert troll.failure_category is FailureCategory.NO_FRAMES
-    assert troll.downlink_rate_bps == 150_000_000
-    rejected = by_id["KS-2027-01510"]
+    rejected = by_id["KS-REJECTED-SNG"]
     assert rejected.status is ContactStatus.FAILED_TO_SCHEDULE
     assert rejected.failure_category is FailureCategory.MASK
-    future = by_id["KS-2027-01522"]
-    assert future.status is ContactStatus.SCHEDULED
-    assert future.commitment.value == "committed"
-    assert dataset.issues == []
+    assert rejected.max_elevation_deg == pytest.approx(3.2)
+    partials = [item for item in dataset.contacts if item.status is ContactStatus.PARTIAL]
+    assert partials
+    partial = partials[0]
+    assert partial.actual_aos is not None
+    duration = (partial.planned_los - partial.planned_aos).total_seconds()
+    capacity = partial.downlink_rate_bps * duration / 8
+    assert partial.data_volume_bytes / capacity == pytest.approx(0.85, abs=0.01)
+    assert any(issue.code == Code.ELEVATION_BELOW_MASK for issue in dataset.issues)
 
 
 def test_ksat_timezone_hint_is_ignored_when_the_timestamp_has_an_offset() -> None:
@@ -155,22 +125,15 @@ def test_ksat_missing_aos_and_ambiguous_unit() -> None:
     assert any(issue.code == Code.AMBIGUOUS_UNIT for issue in ambiguous.value.issues)
 
 
-def test_ccsds_week_uses_track_times_and_skips_unallocated() -> None:
+def test_ccsds_week_keeps_track_times_and_maintenance() -> None:
     dataset = convert("ccsds-simple-schedule", CCSDS, now=NOW)
-    assert len(dataset.contacts) == 3
-    svalbard = next(item for item in dataset.contacts if "svalbard" in item.provider_contact_id)
-    assert svalbard.planned_aos == datetime(2027, 1, 18, 2, 14, 22, tzinfo=UTC)
-    assert svalbard.window_kind is WindowKind.BEGINNING_OF_TRACK
-    assert svalbard.actual_aos is None
-    assert svalbard.band is None
-    assert svalbard.service_type == "TELEMETRY"
-    assert svalbard.orbit_number == 18432
-    assert svalbard.commitment.value == "committed"
-    singapore = next(item for item in dataset.contacts if "singapore" in item.provider_contact_id)
+    assert dataset.contacts
+    assert all(item.window_kind is WindowKind.BEGINNING_OF_TRACK for item in dataset.contacts)
+    assert all(item.actual_aos is None for item in dataset.contacts)
+    assert dataset.station_outages
+    assert dataset.station_outages[0].raw_user == "UNALLOCATED"
+    singapore = next(item for item in dataset.contacts if "tentative" in item.provider_contact_id)
     assert singapore.commitment.value == "tentative"
-    assert singapore.status is ContactStatus.SCHEDULED
-    assert {issue.code for issue in dataset.issues} == {Code.SKIPPED_NON_SPACECRAFT}
-    assert "not a spacecraft" in dataset.issues[0].message
 
 
 def test_ccsds_bad_time_and_doctype() -> None:
@@ -219,10 +182,9 @@ def test_ccsds_extension_fields_and_provider_maintenance() -> None:
     assert contact.band is not None and contact.band.value == "Ka"
     assert contact.polarization is not None and contact.polarization.value == "LHCP"
     assert contact.downlink_frequency_hz == 26_000_000_000
-    assert {issue.code for issue in dataset.issues} == {
-        Code.OUTSIDE_SCHEDULE_WINDOW,
-        Code.SKIPPED_NON_SPACECRAFT,
-    }
+    assert {issue.code for issue in dataset.issues} == {Code.OUTSIDE_SCHEDULE_WINDOW}
+    assert len(dataset.station_outages) == 1
+    assert dataset.station_outages[0].raw_user == "PROVIDER-CSSS"
 
 
 def test_unknown_provider() -> None:

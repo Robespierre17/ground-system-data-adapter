@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
@@ -22,7 +22,7 @@ from gsda.models import (
     dump_dataset,
     export_json_schema,
 )
-from gsda.overlap import detect_overlaps
+from gsda.overlap import assign_pass_groups, detect_overlaps
 
 SourceInput = str | Path | bytes | bytearray | BinaryIO
 
@@ -43,7 +43,7 @@ def convert(
     *,
     lenient: bool = False,
     now: datetime | None = None,
-    duplicate_tolerance: timedelta = timedelta(seconds=60),
+    duplicate_ratio: float = 0.8,
     source_name: str | None = None,
 ) -> CanonicalDataset:
     """Convert one provider file into a canonical dataset.
@@ -53,8 +53,8 @@ def convert(
     ``lenient=True`` returns the records that parsed and keeps the errors on
     ``dataset.issues``. Unreadable input and a missing CSV header still raise.
     """
-    if duplicate_tolerance < timedelta(0):
-        raise ValueError("duplicate_tolerance must be >= 0")
+    if not 0 < duplicate_ratio <= 1:
+        raise ValueError("duplicate_ratio must be in (0, 1]")
     adapter = get_adapter(provider)
     data, inferred = _read(source)
     moment = _clock(now)
@@ -62,7 +62,7 @@ def convert(
         data,
         source_name=source_name if source_name is not None else inferred,
         now=moment,
-        duplicate_tolerance=duplicate_tolerance,
+        duplicate_ratio=duplicate_ratio,
     )
     _raise_if_blocking(dataset, lenient=lenient)
     return dataset
@@ -72,7 +72,7 @@ def merge(
     datasets: list[CanonicalDataset],
     *,
     now: datetime | None = None,
-    duplicate_tolerance: timedelta = timedelta(seconds=60),
+    duplicate_ratio: float = 0.8,
 ) -> CanonicalDataset:
     """Combine provider exports into one timeline.
 
@@ -81,8 +81,8 @@ def merge(
     Overlaps are recomputed. Passes whose ids collide raise
     :class:`ConversionError` instead of silently dropping a contact.
     """
-    if duplicate_tolerance < timedelta(0):
-        raise ValueError("duplicate_tolerance must be >= 0")
+    if not 0 < duplicate_ratio <= 1:
+        raise ValueError("duplicate_ratio must be in (0, 1]")
     if not datasets:
         raise ConversionError(
             [
@@ -147,11 +147,15 @@ def merge(
         raise ConversionError([*carried, *satellite_issues, *station_issues, *duplicates])
 
     contacts.sort(key=lambda item: (item.planned_aos, item.id))
+    outages = [outage for dataset in datasets for outage in dataset.station_outages]
     overlaps, overlap_issues = detect_overlaps(
         contacts,
-        duplicate_tolerance=duplicate_tolerance,
+        stations,
+        outages,
+        duplicate_ratio=duplicate_ratio,
         issue_provider="merge",
     )
+    contacts = assign_pass_groups(contacts, overlaps)
     events = [event for dataset in datasets for event in dataset.link_events]
     events.sort(key=lambda item: (item.timestamp, item.id))
     return CanonicalDataset(
@@ -163,6 +167,7 @@ def merge(
         ground_stations=stations,
         contacts=contacts,
         link_events=events,
+        station_outages=sorted(outages, key=lambda item: (item.start, item.id)),
         overlaps=overlaps,
         issues=[*carried, *satellite_issues, *station_issues, *overlap_issues],
     )
