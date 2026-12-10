@@ -1,0 +1,9 @@
+# SYNTHETIC — not a Kongsberg Satellite Services file. Column contract: docs/providers.md
+# Coordinates are rounded public-site figures for the demo, not surveyed positions.
+# The Svalbard AOS/LOS pair is Europe/Oslo wall time. 03:14 local is 02:14 UTC in January.
+pass_id,spacecraft_name,norad_id,cospar_id,operator,orbit_regime,station_code,station_name,latitude_deg,longitude_deg,altitude_m,antenna,orbit,aos,los,actual_aos,actual_los,aos_azimuth_deg,los_azimuth_deg,max_elevation_deg,band,polarization,downlink_mhz,uplink_mhz,booking_status,result,data_volume,data_volume_unit,downlink_rate,downlink_rate_unit,failure_reason,time_zone
+KS-2027-01482,HELIOS-1,99901,2026-101A,Helios Imaging,sso,SVALSAT,Svalbard,78.23,15.41,480,SG-42,18432,2027-01-18T03:14:22,2027-01-18T03:26:08,,,12.5,168.0,72.4,S,RHCP,2250,2071.875,CONFIRMED,SUCCESS,48.5,MiB,1.5,Mbps,,Europe/Oslo
+KS-2027-01490,HELIOS-2,99902,2026-101B,Helios Imaging,sso,TROLL,Troll,-72.01,2.54,1275,TR-3,18433,2027-01-18T09:02:10Z,2027-01-18T09:13:40Z,2027-01-18T09:02:14Z,2027-01-18T09:13:22Z,24.0,190.5,41.2,X,RHCP,8095,,CONFIRMED,PARTIAL,960,Mbit,150,Mbps,Frame sync lost for 90 s during peak; partial recording,
+KS-2027-01502,HELIOS-1,99901,2026-101A,Helios Imaging,sso,PUQ,Punta Arenas,-53.00,-70.85,34,PA-1,18440,2027-01-18T18:20:00Z,2027-01-18T18:34:00Z,,,155.0,210.0,48.0,X,RHCP,8212.5,,CONFIRMED,,,,320,Mbps,,
+KS-2027-01510,HELIOS-2,99902,2026-101B,Helios Imaging,sso,SNG,Singapore,1.30,103.80,15,SN-2,18451,2027-01-19T13:05:00Z,2027-01-19T13:12:00Z,,,98.0,140.0,12.4,X,RHCP,8212.5,,REJECTED,,,,,,Minimum elevation 12.4 deg is below the 15 deg station mask,
+KS-2027-01522,HELIOS-2,99902,2026-101B,Helios Imaging,sso,SVALSAT,Svalbard,78.23,15.41,480,SG-11,18470,2027-01-20T01:48:10Z,2027-01-20T01:59:40Z,,,8.0,175.0,33.6,S,RHCP,2250,2071.875,CONFIRMED,,,,1.5,Mbps,,

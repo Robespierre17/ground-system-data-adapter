@@ -1,0 +1,3 @@
+# SYNTHETIC — invalid on purpose. aos is required.
+pass_id,spacecraft_name,station_name,aos,los,booking_status
+KS-BAD,HELIOS-1,Svalbard,,2027-01-18T02:26:08Z,CONFIRMED

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC. Rejected because it declares a DOCTYPE. -->
+<!DOCTYPE SimpleSchedule [
+  <!ENTITY demo "nope">
+]>
+<SimpleSchedule>
+  <user>&demo;</user>
+</SimpleSchedule>

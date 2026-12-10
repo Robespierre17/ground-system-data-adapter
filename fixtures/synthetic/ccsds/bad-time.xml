@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC. beginningOfTrack is not a timestamp. -->
+<SimpleSchedule xmlns="urn:gsda:synthetic:ccsds-simple-schedule:1.0">
+  <ScheduledPackage scheduledPackageId="pkg-bad">
+    <user>HELIOS-1</user>
+    <ScheduledActivity scheduledActivityId="act-bad">
+      <activityStatus>COMMITTED</activityStatus>
+      <apertureRef>SVALSAT-SG42</apertureRef>
+      <beginningOfTrack>not-a-time</beginningOfTrack>
+      <endOfTrack>2027-01-18T02:26:08Z</endOfTrack>
+    </ScheduledActivity>
+  </ScheduledPackage>
+</SimpleSchedule>
