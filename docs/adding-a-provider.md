@@ -29,7 +29,7 @@ class ExampleAdapter:
         *,
         source_name: str | None,
         now: datetime,
-        duplicate_tolerance: timedelta,
+        duplicate_ratio: float,
     ) -> CanonicalDataset:
         builder = Builder(
             provider=self.name,
@@ -37,7 +37,7 @@ class ExampleAdapter:
             media_type=self.media_type,
             now=now,
             note="What this adapter assumes, in one or two sentences.",
-            duplicate_tolerance=duplicate_tolerance,
+            duplicate_ratio=duplicate_ratio,
         )
         # Parse into locals. builder.error(...) for bad fields.
         # builder.add_satellite / add_station / add_contact only if the record is clean.

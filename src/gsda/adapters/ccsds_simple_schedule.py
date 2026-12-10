@@ -32,7 +32,7 @@ are skipped with a warning, matching their meaning in the Recommended Standard.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+from datetime import datetime
 from xml.etree.ElementTree import Element
 
 from pydantic import ValidationError
@@ -57,6 +57,7 @@ from gsda.models import (
     ContactStatus,
     GroundStation,
     Satellite,
+    StationOutage,
     WindowKind,
 )
 from gsda.timeutil import TimeError, parse_timestamp
@@ -91,21 +92,23 @@ class CcsdsSimpleScheduleAdapter:
         *,
         source_name: str | None,
         now: datetime,
-        duplicate_tolerance: timedelta,
+        duplicate_ratio: float,
     ) -> CanonicalDataset:
         root = _load(data, None)
         note = _NOTE_PREFIX
         if isinstance(root, str):
-            builder = _builder(self, source_name, now, duplicate_tolerance, note)
+            builder = _builder(self, source_name, now, duplicate_ratio, note)
             builder.error(Code.PARSE_ERROR, root)
             return builder.finish()
         header = _child(root, "header")
         if header is None:
             header = _child(root, "SimpleScheduleHeader")
         header_note = _header_note(header)
-        builder = _builder(
-            self, source_name, now, duplicate_tolerance, f"{note} {header_note}".strip()
-        )
+        builder = _builder(self, source_name, now, duplicate_ratio, f"{note} {header_note}".strip())
+        if header is not None:
+            scale = _text(header, "timeScale")
+            if scale:
+                builder.time_scale = scale
         window = _header_window(builder, header)
         packages = _children(root, "ScheduledPackage")
         for index, package in enumerate(packages):
@@ -117,7 +120,7 @@ def _builder(
     adapter: CcsdsSimpleScheduleAdapter,
     source_name: str | None,
     now: datetime,
-    duplicate_tolerance: timedelta,
+    duplicate_ratio: float,
     note: str,
 ) -> Builder:
     return Builder(
@@ -126,7 +129,7 @@ def _builder(
         media_type=adapter.media_type,
         now=now,
         note=note,
-        duplicate_tolerance=duplicate_tolerance,
+        duplicate_ratio=duplicate_ratio,
     )
 
 
@@ -205,12 +208,7 @@ def _package(
         )
         return
     if user.casefold() in _NON_SPACECRAFT:
-        builder.warning(
-            Code.SKIPPED_NON_SPACECRAFT,
-            f"{package_id} user {user} is not a spacecraft; skipped",
-            path=path,
-            record_id=package_id,
-        )
+        _outages(builder, package, package_id, user, path)
         return
     activities = _children(package, "ScheduledActivity")
     if not activities:
@@ -237,6 +235,87 @@ def _package(
         builder.add_satellite(satellite)
         builder.add_station(station)
         builder.add_contact(contact)
+
+
+def _outages(
+    builder: Builder,
+    package: Element,
+    package_id: str,
+    user: str,
+    path: str,
+) -> None:
+    """Keep UNALLOCATED and PROVIDER-CSSS blocks as station outages."""
+    activities = _children(package, "ScheduledActivity")
+    if not activities:
+        builder.error(
+            Code.MISSING_FIELD,
+            "non-spacecraft package has no ScheduledActivity",
+            path=path,
+            record_id=package_id,
+        )
+        return
+    for activity_index, activity in enumerate(activities):
+        activity_id = (
+            _attr(activity, "scheduledActivityId")
+            or _text(activity, "scheduledActivityId")
+            or f"activity-{activity_index}"
+        )
+        native_id = f"{package_id}/{activity_id}"
+        mark = builder.mark()
+        start = require_timestamp(
+            builder,
+            _text(activity, "beginningOfTrack"),
+            path=f"{path}.beginningOfTrack",
+            record_id=native_id,
+        )
+        end = require_timestamp(
+            builder,
+            _text(activity, "endOfTrack"),
+            path=f"{path}.endOfTrack",
+            record_id=native_id,
+        )
+        if start is not None and end is not None and end <= start:
+            builder.error(
+                Code.INVALID_RECORD,
+                "endOfTrack must be after beginningOfTrack",
+                path=f"{path}.endOfTrack",
+                record_id=native_id,
+            )
+        aperture = _text(activity, "apertureRef")
+        station_name = _text(activity, "stationName")
+        if aperture is None and station_name is None:
+            builder.error(
+                Code.MISSING_FIELD,
+                "apertureRef or stationName is required",
+                path=f"{path}.apertureRef",
+                record_id=native_id,
+            )
+        if (
+            builder.has_error_since(mark)
+            or start is None
+            or end is None
+            or (aperture is None and station_name is None)
+        ):
+            continue
+        display = station_name or aperture or ""
+        station = GroundStation(
+            id=canonical_station_id(builder.provider, site_code=aperture, name=display),
+            name=display,
+            network=builder.provider,
+            site_code=aperture,
+        )
+        builder.add_station(station)
+        builder.add_outage(
+            StationOutage(
+                id=f"{builder.provider}:{native_id}",
+                provider=builder.provider,
+                ground_station_id=station.id,
+                start=start,
+                end=end,
+                reason=_text(activity, "serviceType"),
+                raw_user=user,
+            )
+        )
 
 
 def _activity(

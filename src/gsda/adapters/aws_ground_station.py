@@ -29,7 +29,9 @@ Assumptions, all of which are adapter policy rather than AWS behavior:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+import re
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from pydantic import ValidationError
@@ -63,6 +65,8 @@ from gsda.models import (
     LinkEvent,
     LinkEventKind,
     OrbitRegime,
+    Polarization,
+    RfBand,
     Satellite,
     WindowKind,
 )
@@ -90,7 +94,30 @@ _STATUS: dict[str, tuple[ContactStatus, Commitment]] = {
     "AWS_FAILED": (ContactStatus.FAILED, Commitment.COMMITTED),
 }
 
-_KNOWN_TOP = {"contactList", "linkSamples", "gsdaFixture"}
+_KNOWN_TOP = {"contactList", "linkSamples", "gsdaFixture", "satellites", "timeScale"}
+_UUID = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class DownlinkFields:
+    """Operator-joined downlink facts. Not part of ContactData."""
+
+    band: RfBand | None = None
+    polarization: Polarization | None = None
+    frequency_hz: float | None = None
+    rate_bps: float | None = None
+    volume_bytes: int | None = None
+    frame_count: int | None = None
+
+
+@dataclass(frozen=True)
+class _CatalogSat:
+    norad: int | None
+
+
 _LINK_KINDS = {kind.value: kind for kind in LinkEventKind}
 
 
@@ -110,7 +137,7 @@ class AwsGroundStationAdapter:
         *,
         source_name: str | None,
         now: datetime,
-        duplicate_tolerance: timedelta,
+        duplicate_ratio: float,
     ) -> CanonicalDataset:
         builder = Builder(
             provider=self.name,
@@ -118,7 +145,7 @@ class AwsGroundStationAdapter:
             media_type=self.media_type,
             now=now,
             note=_NOTE,
-            duplicate_tolerance=duplicate_tolerance,
+            duplicate_ratio=duplicate_ratio,
         )
         payload = _load(data, builder)
         if payload is None:
@@ -129,6 +156,10 @@ class AwsGroundStationAdapter:
                 Code.UNKNOWN_FIELD,
                 "ignored unknown top-level fields: " + ", ".join(unknown),
             )
+        scale = text(payload.get("timeScale"))
+        if scale:
+            builder.time_scale = scale
+        catalog = _satellite_catalog(builder, payload.get("satellites"))
         contacts = payload.get("contactList")
         if "contactList" not in payload:
             builder.error(Code.PARSE_ERROR, "contactList is required", path="contactList")
@@ -139,7 +170,7 @@ class AwsGroundStationAdapter:
 
         native_ids: dict[str, str] = {}
         for index, raw in enumerate(contacts):
-            parsed = _contact(builder, raw, index)
+            parsed = _contact(builder, raw, index, catalog)
             if parsed is None:
                 continue
             satellite, station, contact = parsed
@@ -188,6 +219,7 @@ def _contact(
     builder: Builder,
     raw: object,
     index: int,
+    catalog: dict[str, _CatalogSat],
 ) -> tuple[Satellite, GroundStation, Contact] | None:
     path = f"contactList[{index}]"
     if not isinstance(raw, dict):
@@ -244,7 +276,7 @@ def _contact(
             record_id=record_id,
         )
 
-    identity = _identity(builder, raw, path=path, record_id=record_id)
+    identity = _identity(builder, raw, catalog, path=path, record_id=record_id)
     elevation = _elevation(
         builder, raw.get("maximumElevation"), path=f"{path}.maximumElevation", record_id=record_id
     )
@@ -312,12 +344,12 @@ def _contact(
                 path=f"{path}.postPassEndTime",
                 record_id=record_id,
             ),
-            band=rf[0],
-            polarization=rf[1],
-            downlink_frequency_hz=rf[2],
-            downlink_rate_bps=rf[3],
-            data_volume_bytes=rf[4],
-            decoded_frame_count=rf[5],
+            band=rf.band,
+            polarization=rf.polarization,
+            downlink_frequency_hz=rf.frequency_hz,
+            downlink_rate_bps=rf.rate_bps,
+            data_volume_bytes=rf.volume_bytes,
+            decoded_frame_count=rf.frame_count,
             failure_reason=reason,
             failure_category=failure(reason),
         )
@@ -334,9 +366,39 @@ def _contact(
     return satellite, station, contact
 
 
+def _satellite_catalog(builder: Builder, value: object) -> dict[str, _CatalogSat]:
+    """Index a GetSatellite/ListSatellites-shaped block by ARN and satellite id."""
+    catalog: dict[str, _CatalogSat] = {}
+    if value is None:
+        return catalog
+    if not isinstance(value, list):
+        builder.error(Code.INVALID_TYPE, "satellites must be an array", path="satellites")
+        return catalog
+    for index, item in enumerate(value):
+        path = f"satellites[{index}]"
+        if not isinstance(item, dict):
+            builder.error(Code.INVALID_TYPE, f"{path} must be an object", path=path)
+            continue
+        norad = catalog_norad(
+            builder,
+            _first(item, "noradSatelliteID", "noradSatelliteId"),
+            path=f"{path}.noradSatelliteID",
+            record_id=None,
+        )
+        entry = _CatalogSat(norad=norad)
+        arn = text(item.get("satelliteArn"))
+        satellite_id = text(item.get("satelliteId"))
+        if arn:
+            catalog[arn] = entry
+        if satellite_id:
+            catalog[satellite_id] = entry
+    return catalog
+
+
 def _identity(
     builder: Builder,
     raw: dict[str, Any],
+    catalog: dict[str, _CatalogSat],
     *,
     path: str,
     record_id: str,
@@ -348,24 +410,36 @@ def _identity(
         )
         tags = {}
     name = _tag(tags, "spacecraft") or _tag(tags, "satelliteName")
-    if name is None:
-        arn = text(raw.get("satelliteArn"))
-        if arn is not None:
-            name = arn.rsplit("/", 1)[-1].strip() or arn
-    if name is None:
-        builder.error(
-            Code.MISSING_FIELD,
-            "a spacecraft tag or satelliteArn is required",
-            path=f"{path}.tags.spacecraft",
-            record_id=record_id,
-        )
-        return None
-    norad = catalog_norad(
+    arn = text(raw.get("satelliteArn"))
+    entry = catalog.get(arn or "")
+    if entry is None and arn is not None:
+        entry = catalog.get(arn.rsplit("/", 1)[-1])
+    norad_tag = catalog_norad(
         builder,
         _tag_raw(tags, "noradId", "norad_id"),
         path=f"{path}.tags.noradId",
         record_id=record_id,
     )
+    norad_catalog = entry.norad if entry is not None else None
+    if norad_catalog is not None and norad_tag is not None and norad_catalog != norad_tag:
+        builder.warning(
+            Code.SATELLITE_FIELD_CONFLICT,
+            f"NORAD {norad_catalog} from the satellite catalog disagrees with tag {norad_tag}; "
+            "kept the catalog value",
+            path=f"{path}.tags.noradId",
+            record_id=record_id,
+        )
+    norad = norad_catalog if norad_catalog is not None else norad_tag
+    if name is None and norad is not None:
+        name = f"NORAD {norad}"
+    if name is None or _UUID.match(name):
+        builder.error(
+            Code.MISSING_FIELD,
+            "spacecraft name must come from tags; a satellite ARN is an id, not a name",
+            path=f"{path}.tags.spacecraft",
+            record_id=record_id,
+        )
+        return None
     cospar = catalog_cospar(
         builder,
         _tag_raw(tags, "cosparId", "cospar_id"),
@@ -420,14 +494,15 @@ def _downlink(
     *,
     path: str,
     record_id: str,
-) -> tuple[Any, Any, float | None, float | None, int | None, int | None]:
+) -> DownlinkFields:
+    empty = DownlinkFields()
     if value is None:
-        return None, None, None, None, None, None
+        return empty
     if not isinstance(value, dict):
         builder.error(
             Code.INVALID_TYPE, f"{path} must be an object", path=path, record_id=record_id
         )
-        return None, None, None, None, None, None
+        return empty
     frequency = _first(value, "centerFrequency", "center_frequency")
     hertz: float | None
     if isinstance(frequency, dict):
@@ -468,17 +543,17 @@ def _downlink(
             record_id=record_id,
         )
         rate = None
-    return (
-        band(builder, value.get("band"), path=f"{path}.band", record_id=record_id),
-        polarization(
+    return DownlinkFields(
+        band=band(builder, value.get("band"), path=f"{path}.band", record_id=record_id),
+        polarization=polarization(
             builder, value.get("polarization"), path=f"{path}.polarization", record_id=record_id
         ),
-        hertz,
-        rate,
-        _byte_count(
+        frequency_hz=hertz,
+        rate_bps=rate,
+        volume_bytes=_byte_count(
             builder, value.get("bytesReceived"), path=f"{path}.bytesReceived", record_id=record_id
         ),
-        optional_int(
+        frame_count=optional_int(
             builder,
             value.get("decodedFrameCount"),
             path=f"{path}.decodedFrameCount",

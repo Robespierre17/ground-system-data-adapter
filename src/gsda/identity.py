@@ -14,6 +14,7 @@ from typing import TypeVar
 
 from gsda.codes import Code
 from gsda.models import GroundStation, Issue, IssueSeverity, Satellite
+from gsda.stationmerge import fill_station
 from gsda.vocab import normalize_name
 
 T = TypeVar("T")
@@ -150,41 +151,22 @@ def _preferred_name(members: list[Satellite]) -> str:
 
 
 def _merge_station_fields(members: list[GroundStation]) -> tuple[GroundStation, list[Issue]]:
-    first = members[0]
-    if len(members) == 1:
-        return first, []
-    payload = first.model_dump()
+    merged = members[0]
     issues: list[Issue] = []
-    fields = (
-        "name",
-        "network",
-        "site_code",
-        "antenna",
-        "latitude_deg",
-        "longitude_deg",
-        "altitude_m",
-        "region",
-    )
     for other in members[1:]:
-        for field in fields:
-            new = getattr(other, field)
-            current = payload[field]
-            if new is None or current == new:
-                continue
-            if current is None:
-                payload[field] = new
-                continue
+        merged, conflicts = fill_station(merged, other)
+        for field, old, new in conflicts:
             issues.append(
                 _warning(
                     Code.MERGE_STATION_CONFLICT,
                     (
-                        f"station {first.id} field {field} disagrees "
-                        f"({current!r} vs {new!r}); kept {current!r}"
+                        f"station {merged.id} field {field} disagrees "
+                        f"({old!r} vs {new!r}); kept {old!r}"
                     ),
-                    record_id=first.id,
+                    record_id=merged.id,
                 )
             )
-    return GroundStation.model_validate(payload), issues
+    return merged, issues
 
 
 def _unique(

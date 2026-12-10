@@ -42,6 +42,10 @@ class Code:
     MERGE_STATION_CONFLICT = "merge_station_conflict"
     OUTSIDE_SCHEDULE_WINDOW = "outside_schedule_window"
     ROUNDED_QUANTITY = "rounded_quantity"
+    VOLUME_EXCEEDS_CAPACITY = "volume_exceeds_capacity"
+    ELEVATION_BELOW_MASK = "elevation_below_mask"
+    NONEXISTENT_LOCAL_TIME = "nonexistent_local_time"
+    AMBIGUOUS_LOCAL_TIME = "ambiguous_local_time"
 
     # Produced by merge (or overlap detection) and recomputed from the contacts.
     # Copies on input datasets are dropped so merging a timeline again does not

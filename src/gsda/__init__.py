@@ -19,18 +19,20 @@ from gsda.models import (
     LinkEventKind,
     OrbitRegime,
     Overlap,
+    OverlapDisposition,
     OverlapKind,
     Polarization,
     RfBand,
     Satellite,
     SourceDescriptor,
+    StationOutage,
     WindowKind,
     export_json_schema,
 )
 from gsda.overlap import detect_overlaps
 from gsda.service import convert, list_providers, load_dataset, merge
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -47,6 +49,7 @@ __all__ = [
     "LinkEventKind",
     "OrbitRegime",
     "Overlap",
+    "OverlapDisposition",
     "OverlapKind",
     "Polarization",
     "ProviderInfo",
@@ -54,6 +57,7 @@ __all__ = [
     "Satellite",
     "SchemaVersionError",
     "SourceDescriptor",
+    "StationOutage",
     "UnknownProviderError",
     "WindowKind",
     "__version__",

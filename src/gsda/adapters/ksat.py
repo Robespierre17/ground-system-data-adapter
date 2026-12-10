@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from pydantic import ValidationError
 
@@ -99,6 +99,7 @@ _KNOWN = {
     "uplink_rate_unit",
     "failure_reason",
     "time_zone",
+    "time_scale",
 }
 
 
@@ -118,7 +119,7 @@ class KsatAdapter:
         *,
         source_name: str | None,
         now: datetime,
-        duplicate_tolerance: timedelta,
+        duplicate_ratio: float,
     ) -> CanonicalDataset:
         builder = Builder(
             provider=self.name,
@@ -126,11 +127,20 @@ class KsatAdapter:
             media_type=self.media_type,
             now=now,
             note=_NOTE,
-            duplicate_tolerance=duplicate_tolerance,
+            duplicate_ratio=duplicate_ratio,
         )
         rows = _rows(data, builder)
         if rows is None:
             return builder.finish()
+        scales = {text(row.get("time_scale")) for _, row in rows}
+        scales.discard(None)
+        if len(scales) == 1:
+            builder.time_scale = next(iter(scales))
+        elif len(scales) > 1:
+            builder.warning(
+                Code.INVALID_TIMEZONE,
+                "time_scale disagrees across rows; left the file on UTC",
+            )
         for line, row in rows:
             parsed = _row(builder, row, line)
             if parsed is None:

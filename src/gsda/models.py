@@ -33,7 +33,7 @@ from pydantic import (
     model_validator,
 )
 
-SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
+SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -305,8 +305,17 @@ class Contact(BaseModel):
     polarization: Polarization | None = None
     downlink_frequency_hz: float | None = None
     uplink_frequency_hz: float | None = None
-    downlink_rate_bps: float | None = None
-    uplink_rate_bps: float | None = None
+    downlink_rate_bps: float | None = Field(
+        default=None,
+        description=(
+            "Information rate in bit/s (decimal SI). Not the symbol rate and not "
+            "the channel rate before coding."
+        ),
+    )
+    uplink_rate_bps: float | None = Field(
+        default=None,
+        description="Information rate in bit/s (decimal SI), not the symbol rate.",
+    )
     data_volume_bytes: int | None = Field(
         default=None,
         description="Bytes received. Zero is a reported empty pass, not an unknown volume.",
@@ -321,6 +330,10 @@ class Contact(BaseModel):
     failure_category: FailureCategory | None = Field(
         default=None,
         description="Keyword classification of failure_reason. Null when there is no reason.",
+    )
+    pass_group_id: str | None = Field(
+        default=None,
+        description="Shared id for contacts that are duplicate reports of one physical pass.",
     )
 
     @field_validator("id", "provider", "provider_contact_id", "satellite_id", "ground_station_id")
@@ -391,6 +404,10 @@ class Contact(BaseModel):
             and self.teardown_end <= self.setup_start
         ):
             raise ValueError("teardown_end must be after setup_start")
+        if self.setup_start is not None and self.setup_start > self.planned_aos:
+            raise ValueError("setup_start must be at or before planned_aos")
+        if self.teardown_end is not None and self.teardown_end < self.planned_los:
+            raise ValueError("teardown_end must be at or after planned_los")
         return self
 
 
@@ -462,32 +479,42 @@ class LinkEvent(BaseModel):
 class OverlapKind(StrEnum):
     SAME_SPACECRAFT = "same_spacecraft"
     POSSIBLE_DUPLICATE = "possible_duplicate"
+    STATION_CONFLICT = "station_conflict"
+    OUTAGE_COLLISION = "outage_collision"
+
+
+class OverlapDisposition(StrEnum):
+    """Whether an overlap still needs an operator to act."""
+
+    CONFLICT = "conflict"
+    INFORMATIONAL = "informational"
+    HISTORICAL = "historical"
 
 
 class Overlap(BaseModel):
-    """Two contacts for the same spacecraft whose windows collide or match.
+    """A relationship between contacts, or between a contact and an outage.
 
-    ``possible_duplicate`` means both endpoints lie within the duplicate
-    tolerance (default 60 s). Treat that pair as one pass reported twice.
-    ``same_spacecraft`` is any other positive overlap of active contacts
-    (scheduled, in progress, completed, partial, or failed). Cancelled,
-    available, and failed-to-schedule contacts do not raise ``same_spacecraft``
-    overlaps, but they can still be duplicates of a plan.
+    ``possible_duplicate`` is one physical pass reported by two providers:
+    the shared time is at least 80% of the shorter window and both apertures
+    resolve to the same site. ``same_spacecraft`` is any other overlap of one
+    spacecraft. It is a ``conflict`` only when both contacts use the same band
+    and at least one is not already historical. ``station_conflict`` is two
+    spacecraft on one antenna, including setup and teardown. ``outage_collision``
+    is a contact that overlaps a station outage.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     id: str
     kind: OverlapKind
-    satellite_id: str
-    contact_ids: list[str] = Field(min_length=2, max_length=2)
-    start: UtcDateTime = Field(
-        description="Start of the intersection, or the later AOS when there is none."
-    )
+    disposition: OverlapDisposition
+    satellite_id: str | None = None
+    ground_station_id: str | None = None
+    outage_id: str | None = None
+    contact_ids: list[str] = Field(min_length=1, max_length=2)
+    start: UtcDateTime = Field(description="Start of the intersection.")
     end: UtcDateTime
-    overlap_seconds: float = Field(
-        description="Length of the intersection. Zero when a near-duplicate does not intersect."
-    )
+    overlap_seconds: float = Field(description="Length of the intersection in seconds.")
 
     @field_validator("contact_ids")
     @classmethod
@@ -510,8 +537,13 @@ class Overlap(BaseModel):
     def _interval(self) -> Overlap:
         if self.end < self.start:
             raise ValueError("overlap end must not be before start")
-        if self.kind is OverlapKind.SAME_SPACECRAFT and self.overlap_seconds <= 0:
-            raise ValueError("same_spacecraft overlaps must have positive duration")
+        if self.kind is OverlapKind.OUTAGE_COLLISION:
+            if len(self.contact_ids) != 1 or not self.outage_id:
+                raise ValueError("an outage collision references one contact and one outage")
+        elif len(self.contact_ids) != 2:
+            raise ValueError("this overlap references exactly two contacts")
+        if self.overlap_seconds <= 0 and self.kind is not OverlapKind.POSSIBLE_DUPLICATE:
+            raise ValueError("overlap must have positive duration")
         return self
 
 
@@ -550,11 +582,42 @@ class SourceDescriptor(BaseModel):
     note: str | None = Field(
         default=None, description="Adapter assumption that should travel with the file."
     )
+    time_scale: str | None = Field(
+        default=None,
+        description="Clock the source used before conversion to UTC: utc, gps, or tai.",
+    )
 
     @field_validator("provider")
     @classmethod
     def _provider(cls, value: str) -> str:
         return _non_empty(value)
+
+
+class StationOutage(BaseModel):
+    """Time an aperture is not available to spacecraft, such as CCSDS UNALLOCATED."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    provider: str
+    ground_station_id: str
+    start: UtcDateTime
+    end: UtcDateTime
+    reason: str | None = None
+    raw_user: str | None = Field(
+        default=None, description="CCSDS user token, usually UNALLOCATED or PROVIDER-CSSS."
+    )
+
+    @field_validator("id", "provider", "ground_station_id")
+    @classmethod
+    def _required_text(cls, value: str) -> str:
+        return _non_empty(value)
+
+    @model_validator(mode="after")
+    def _window(self) -> StationOutage:
+        if self.end <= self.start:
+            raise ValueError("outage end must be after start")
+        return self
 
 
 class CanonicalDataset(BaseModel):
@@ -567,7 +630,7 @@ class CanonicalDataset(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.0.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0"] = SCHEMA_VERSION
     kind: Literal["provider_export", "merged_timeline"]
     generated_at: UtcDateTime
     sources: list[SourceDescriptor]
@@ -575,6 +638,7 @@ class CanonicalDataset(BaseModel):
     ground_stations: list[GroundStation]
     contacts: list[Contact]
     link_events: list[LinkEvent]
+    station_outages: list[StationOutage] = Field(default_factory=list)
     overlaps: list[Overlap]
     issues: list[Issue]
 
@@ -604,5 +668,5 @@ def export_json_schema() -> dict[str, Any]:
     """JSON Schema (draft 2020-12) for :class:`CanonicalDataset`."""
     schema = CanonicalDataset.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    schema["$id"] = "urn:gsda:schema:canonical-dataset:1.0.0"
+    schema["$id"] = "urn:gsda:schema:canonical-dataset:1.1.0"
     return schema

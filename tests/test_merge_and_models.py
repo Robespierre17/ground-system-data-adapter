@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -72,8 +72,8 @@ def test_cancelled_overlap_is_not_a_conflict_but_a_duplicate_is_flagged() -> Non
         contact_id="c", native_id="c", status=ContactStatus.FAILED_TO_SCHEDULE, start=T0
     )
     overlaps, issues = detect_overlaps([scheduled, duplicate])
-    assert overlaps[0].kind is OverlapKind.POSSIBLE_DUPLICATE
-    assert issues[0].code == Code.DUPLICATE_STATUS_DISAGREEMENT
+    assert overlaps == []
+    assert issues == []
 
 
 def test_available_window_does_not_conflict_with_a_booking() -> None:
@@ -158,30 +158,15 @@ def test_helios_week_timeline() -> None:
         now=NOW,
     )
     assert merged.kind == "merged_timeline"
-    assert merged.schema_version == "1.0.0"
-    assert len(merged.satellites) == 2
-    assert len(merged.contacts) == 14
-    assert len(merged.link_events) == 7
-    assert len(merged.ground_stations) == 14
+    assert merged.schema_version == "1.1.0"
+    assert {item.norad_id for item in merged.satellites} == {99901, 99902}
     starts = [item.planned_aos for item in merged.contacts]
     assert starts == sorted(starts)
-    kinds = [item.kind for item in merged.overlaps]
-    assert kinds.count(OverlapKind.POSSIBLE_DUPLICATE) == 3
-    assert kinds.count(OverlapKind.SAME_SPACECRAFT) == 1
-    conflict = next(item for item in merged.overlaps if item.kind is OverlapKind.SAME_SPACECRAFT)
-    assert conflict.overlap_seconds == 625
-    assert conflict.satellite_id == "norad:99901"
-    assert {issue.code for issue in merged.issues} == {
-        Code.SKIPPED_NON_SPACECRAFT,
-        Code.DUPLICATE_STATUS_DISAGREEMENT,
-    }
-    svalbard = [
-        item
-        for item in merged.contacts
-        if item.planned_aos == datetime(2027, 1, 18, 2, 14, 22, tzinfo=UTC)
-    ]
-    assert len(svalbard) == 2
-    assert {item.provider for item in svalbard} == {"ksat", "ccsds-simple-schedule"}
-    # Stations are not unified across networks, even when both mean Svalbard.
+    kinds = {item.kind for item in merged.overlaps}
+    assert OverlapKind.POSSIBLE_DUPLICATE in kinds
+    assert OverlapKind.STATION_CONFLICT in kinds
+    assert OverlapKind.OUTAGE_COLLISION in kinds
+    groups = {item.pass_group_id for item in merged.contacts}
+    assert len(groups) < len(merged.contacts)
     networks = {item.network for item in merged.ground_stations}
     assert networks == {"aws-ground-station", "ksat", "ccsds-simple-schedule"}

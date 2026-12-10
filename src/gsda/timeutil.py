@@ -111,7 +111,7 @@ def _finish_datetime(value: datetime, assume_tz: str | None) -> datetime:
                 "timestamp has no timezone; provide an offset or a time zone",
                 code="naive_timestamp",
             )
-        value = value.replace(tzinfo=load_zone(assume_tz))
+        return _to_utc_checked(value.replace(tzinfo=None), load_zone(assume_tz))
     return value.astimezone(UTC)
 
 
@@ -162,7 +162,7 @@ def _from_doy(match: re.Match[str], assume_tz: str | None) -> datetime:
                 f"timestamp {match.group(0)!r} has no timezone; provide an offset or a time zone",
                 code="naive_timestamp",
             )
-        aware = stamp.replace(tzinfo=load_zone(assume_tz))
+        return _to_utc_checked(stamp, load_zone(assume_tz))
     elif tz_token in {"Z", "z"}:
         aware = stamp.replace(tzinfo=UTC)
     else:
@@ -173,6 +173,66 @@ def _from_doy(match: re.Match[str], assume_tz: str | None) -> datetime:
             raise TimeError(f"invalid timezone offset {tz_token}", code="invalid_timezone")
         aware = stamp.replace(tzinfo=timezone(sign * timedelta(hours=hours, minutes=minutes)))
     return aware.astimezone(UTC)
+
+
+def _to_utc_checked(naive: datetime, zone: tzinfo) -> datetime:
+    """Attach ``zone`` and reject DST gaps and overlaps.
+
+    A wall time is real only when converting to UTC and back reproduces it.
+    If both folds reproduce it at different instants, the wall time happened
+    twice and the file must carry an offset.
+    """
+    if not isinstance(zone, ZoneInfo):
+        return naive.replace(tzinfo=zone).astimezone(UTC)
+    wall = _wall(naive)
+    matches: list[datetime] = []
+    for fold in (0, 1):
+        aware = naive.replace(tzinfo=zone, fold=fold)
+        utc = aware.astimezone(UTC)
+        back = utc.astimezone(zone).replace(tzinfo=None)
+        if _wall(back) == wall:
+            matches.append(utc)
+    label = naive.isoformat(timespec="seconds")
+    if not matches:
+        raise TimeError(
+            f"{label} does not exist in time zone {zone.key}",
+            code="nonexistent_local_time",
+        )
+    instants = {item.timestamp() for item in matches}
+    if len(instants) > 1:
+        raise TimeError(
+            f"{label} is ambiguous in time zone {zone.key}",
+            code="ambiguous_local_time",
+        )
+    return matches[0]
+
+
+def _wall(value: datetime) -> tuple[int, int, int, int, int, int, int]:
+    return (
+        value.year,
+        value.month,
+        value.day,
+        value.hour,
+        value.minute,
+        value.second,
+        value.microsecond,
+    )
+
+
+def apply_time_scale(moment: datetime, scale: str | None) -> datetime:
+    """Convert a GPS or TAI clock reading to UTC.
+
+    The offsets are the ones in force since 2017 (GPS-UTC = 18 s, TAI-UTC = 37 s).
+    ``None`` and ``utc`` leave the instant unchanged. The file's digits are
+    treated as a reading on that scale, including a trailing ``Z``.
+    """
+    if scale is None or scale.strip().casefold() in {"", "utc", "z"}:
+        return moment
+    key = scale.strip().casefold()
+    offsets = {"gps": 18, "tai": 37}
+    if key not in offsets:
+        raise TimeError(f"unsupported time scale {scale!r}", code="invalid_timezone")
+    return moment - timedelta(seconds=offsets[key])
 
 
 def _microseconds(frac: str | None) -> int:

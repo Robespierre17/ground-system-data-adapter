@@ -137,8 +137,9 @@ What it does take from the standard:
   code A or B. They are not AOS. `window_kind = beginning_of_track`.
 - `activityStatus` `COMMITTED` or `TENTATIVE` is a commitment, not an
   execution result. `actual_aos` stays null.
-- `user` of `UNALLOCATED` or `PROVIDER-CSSS` is not a spacecraft and is skipped
-  with `skipped_non_spacecraft`.
+- `user` of `UNALLOCATED` or `PROVIDER-CSSS` is not a spacecraft. The activity
+  is kept as a `station_outage`, and a contact on that aperture during the
+  window is an `outage_collision`.
 - `apertureRef`, `orbitNumber`, and `serviceType` keep their standard meanings.
   `serviceType` is stored as the source token, not translated into a band.
 
