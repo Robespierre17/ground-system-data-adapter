@@ -1,0 +1,44 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --locked
+      - name: Build demo page
+        run: |
+          mkdir -p site
+          uv run gsda convert ksat fixtures/synthetic/ksat/helios-week.csv -o /tmp/ksat.json
+          uv run gsda convert aws-ground-station fixtures/synthetic/aws-ground-station/helios-week.json -o /tmp/aws.json
+          uv run gsda convert ccsds-simple-schedule fixtures/synthetic/ccsds/helios-week.xml -o /tmp/ccsds.json
+          uv run gsda merge /tmp/ksat.json /tmp/aws.json /tmp/ccsds.json -o /tmp/helios.json
+          uv run gsda timeline /tmp/helios.json --html site/index.html
+          test -s site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

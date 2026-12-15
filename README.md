@@ -2,6 +2,8 @@
 
 ![Helios Imaging week](examples/timeline.png)
 
+Live demo: https://robespierre17.github.io/ground-system-data-adapter/
+
 Ground networks do not hand you the same pass record. GSDA turns an AWS-style contact export, a portal CSV, and a CCSDS-style schedule into one timeline: spacecraft, apertures, windows, link samples, duplicate reports, antenna clashes, and maintenance collisions.
 
 The picture is a fictional Helios Imaging week, 18-24 January 2027, generated from two made-up sun-synchronous TLEs. `gsda merge` prints:
